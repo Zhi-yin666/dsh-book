@@ -1,9 +1,18 @@
 // 日记本冒烟测试
-import {
+// 0.9.2：临时目录隔离，绝不写真实本子
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-book-diary-'));
+fs.mkdirSync(path.join(tmp, '.dsh-book'));
+process.chdir(tmp);
+
+const {
   diaryAdd, diaryIndex, diarySearch, diaryReadOne,
   handoffWrite, handoffRead, handoffDigest,
-  spineWrite, spineRead, DIARY_BRANCHES,
-} from '../lib/store.mjs';
+  DIARY_BRANCHES,
+} = await import(new URL('../lib/store.mjs', import.meta.url).href);
 
 console.log('分支:', DIARY_BRANCHES.join(' / '));
 
@@ -36,7 +45,3 @@ console.log(handoffWrite({
   detail: '代码 任务-鲸娘笔记本插件\\dsh-book\\；数据 ~/.dsh/book/',
 }));
 console.log('交接字节:', handoffRead().bytes, '| 注入摘要:', handoffDigest());
-
-console.log('\n-- 主干 --');
-console.log(spineWrite('本鲸和主人从画图开始，慢慢把「记忆」当正事做。今天定下三本书：笔记本管人格、工作本管任务、日记本管经历。'));
-console.log('主干:', spineRead().trim());

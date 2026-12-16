@@ -1,6 +1,16 @@
 // 冒烟测试：直接跑 store 层，不依赖 DSH
+// 0.9.2：在临时目录建 .dsh-book/ 并 chdir，绝不碰真实本子
+//         （沙箱下写 ~/.dsh/book 会 EPERM，而且测试本来就不该动真实数据）
 import fs from 'node:fs';
-import { cardAdd, cardRemove, cardList, cardDigest, bookRoot, resolveCardFile } from '../lib/store.mjs';
+import os from 'node:os';
+import path from 'node:path';
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-book-smoke-'));
+fs.mkdirSync(path.join(tmp, '.dsh-book'));
+process.chdir(tmp);
+
+const { cardAdd, cardRemove, cardList, cardDigest, bookRoot, resolveCardFile } =
+  await import(new URL('../lib/store.mjs', import.meta.url).href);
 
 console.log('数据目录:', bookRoot());
 console.log('默认文件:', resolveCardFile());

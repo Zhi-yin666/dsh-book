@@ -1,5 +1,15 @@
 // 工作本冒烟测试
-import { workAdd, workSearch, workRecent, workDigest, workStats, readConfig } from '../lib/store.mjs';
+// 0.9.2：临时目录隔离，绝不写真实本子
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-book-work-'));
+fs.mkdirSync(path.join(tmp, '.dsh-book'));
+process.chdir(tmp);
+
+const { workAdd, workSearch, workRecent, workDigest, workStats, readConfig } =
+  await import(new URL('../lib/store.mjs', import.meta.url).href);
 
 console.log('配置:', readConfig());
 

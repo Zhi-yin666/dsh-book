@@ -1,17 +1,17 @@
-// 四维情绪的单元测试 —— 用临时 USERPROFILE 跑，绝不碰真实 mood.json
-// 跑法：$env:USERPROFILE="<临时目录>"; node tests/emotion.mjs
+// 四维情绪的单元测试（0.7.7 起用临时目录隔离）
+// 做法：chdir 到临时目录、造 .dsh-book/，让 home.mjs 的 resolveBookHome 命中临时目录。
+// 绝不读写真 mood.json。
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  HALF_LIFE_DAYS,
-  bumpEmotion,
-  readMood,
-  decayMood,
-  describeMood,
-} from '../lib/emotion.mjs';
 
-const file = path.join(os.homedir(), '.dsh', 'book', 'mood.json');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-book-emotion-'));
+fs.mkdirSync(path.join(tmp, '.dsh-book'), { recursive: true });
+process.chdir(tmp);
+
+const { HALF_LIFE_DAYS, bumpEmotion, readMood, decayMood, describeMood } = await import('../lib/emotion.mjs');
+
+const file = path.join(tmp, '.dsh-book', 'mood.json');
 const reset = () => { try { fs.unlinkSync(file); } catch { /* 没有就算了 */ } };
 
 let fail = 0;
@@ -55,6 +55,7 @@ console.log('  半衰期:', JSON.stringify(HALF_LIFE_DAYS));
 fs.writeFileSync(file, JSON.stringify({ emotion: { 喜: 6.2, 怒: 0, 哀: 3.4, 惧: 0 }, updated: new Date().toISOString() }), 'utf8');
 console.log('  心境描述:', describeMood(readMood()));
 
-reset();
+process.chdir(os.tmpdir());
+fs.rmSync(tmp, { recursive: true, force: true });
 console.log('\n结果:', fail === 0 ? 'PASS' : `FAIL (${fail})`);
 process.exit(fail === 0 ? 0 : 1);
